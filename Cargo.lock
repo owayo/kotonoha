@@ -600,7 +600,7 @@ dependencies = [
 [[package]]
 name = "hasami"
 version = "26.11.107"
-source = "git+https://github.com/owayo/hasami?rev=0132e13a10055c477569c6ab3c65ef31a05e30a2#0132e13a10055c477569c6ab3c65ef31a05e30a2"
+source = "git+https://github.com/owayo/hasami?rev=66924c8f5d2444d10c3a6b38599cbc3f8f8cc4da#66924c8f5d2444d10c3a6b38599cbc3f8f8cc4da"
 dependencies = [
  "bytemuck",
  "csv",
