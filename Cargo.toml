@@ -14,7 +14,7 @@ readme-languages = ["ja"]
 
 [workspace.dependencies]
 kotonoha = { path = "kotonoha" }
-hasami = { git = "https://github.com/owayo/hasami", tag = "v26.11.106", default-features = false, features = ["analyzer"] }
+hasami = { git = "https://github.com/owayo/hasami", rev = "0132e13a10055c477569c6ab3c65ef31a05e30a2", default-features = false, features = ["analyzer"] }
 pyo3 = { version = "0.30.1", features = ["extension-module"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
