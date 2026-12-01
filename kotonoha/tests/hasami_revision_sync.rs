@@ -576,7 +576,7 @@ fn seismic_measurement_and_quoted_alias_keep_distinct_readings_through_speech() 
 }
 
 #[test]
-fn ascii_comma_decades_reach_input_njd_and_speech() {
+fn ascii_punctuation_decades_reach_input_njd_and_speech() {
     let mut f = fixture();
     for (text, surface, reading, pronunciation, speech) in [
         (
@@ -614,6 +614,14 @@ fn ascii_comma_decades_reach_input_njd_and_speech() {
             "ナナジュウ",
             "ナナジュー",
             "カンソクワナナジュウネンダイ",
+        ),
+        // 和文の見出しと年代をピリオドで区切る場合も位取りで読む。
+        (
+            "観測.六〇年代.",
+            "六〇",
+            "ロクジュウ",
+            "ロクジュー",
+            "カンソクロクジュウネンダイ",
         ),
         // 和文読点と文頭で元から正しい読みも保つ。
         (
@@ -665,10 +673,12 @@ fn ascii_comma_decades_reach_input_njd_and_speech() {
 }
 
 #[test]
-fn ascii_comma_decade_nonmatches_preserve_identifier_and_separator_guards() {
+fn ascii_punctuation_decade_nonmatches_preserve_identifier_and_separator_guards() {
     let mut f = fixture();
     for (text, speech) in [
         ("ID,六〇年代。", "アイディイロクレイネンダイ"),
+        ("ID.六〇年代.", "アイディイロクレイネンダイ"),
+        ("観測.六〇年代.A", "カンソクロクレイネンダイエエ"),
         (",六〇年代。", "ロクレイネンダイ"),
         ("観測は,,六〇年代。", "カンソクワロクレイネンダイ"),
         ("観測は,六〇年代A", "カンソクワロクレイネンダイエエ"),

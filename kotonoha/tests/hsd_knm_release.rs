@@ -27,6 +27,7 @@ fn released_hsd_runs_native_pipeline() -> Result<(), Box<dyn std::error::Error>>
         "六冊と六足。",
         "100階と千階。",
         "10.5階とISO10階。",
+        "観測.六〇年代.",
     ];
     for text in texts {
         let tokens: Vec<InputToken> = analyzer
