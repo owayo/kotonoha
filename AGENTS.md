@@ -197,7 +197,11 @@ Release の判定ジョブは手動実行時も成功で完了させ、HSD 比�
 hasami の variable `KOTONOHA_APP_CLIENT_ID` と Secret `KOTONOHA_APP_PRIVATE_KEY` から短命の token を作る。
 比較対象は公開済み Kotonoha Release の `hasami-dictionaries.json`。ビルド前のコミットを処理済み判定に使わない。
 Release は HSD の公開タグ・サイズ・SHA-256 を固定し、実際の HSD と KNM の組み合わせを検証してから公開する。
-タグ作成前に Cargo の hasami 依存も検証済み HSD と同じ公開タグへそろえ、版上げ時に Cargo.lock を追従する。
+タグ作成前に `hasami_release.py pin-dependency` が Cargo.toml と Cargo.lock の hasami を検証済み HSD と同じ
+公開タグへそろえる。lock が古ければ `cargo update -p hasami` で hasami を保守的に更新し、新しいタグの解決に
+必要な共有依存の更新だけを許す。失敗したら両ファイルを元に戻して止める。版上げの `cargo update --workspace`
+だけではワークスペース外のロックが保たれ、新しいタグが共有依存の最低版を上げると解決できない（#33）。
+`scripts/tests` の結合テストは local-registry と一時 Git リポジトリを使い、実際の cargo の解決を通信なしで確かめる。
 hasami 26.11.101 以降の HSD は形式 v6 で、v5 以前は読み込み時にエラーになる。旧形式を読めたように扱う
 回避策は入れず、固定する hasami と検証する HSD の形式版を同じ公開タグでそろえる。
 HSD 更新時も KNM の重みは固定した学習元から生成する。辞書の発音補正とニューラルモデルの再学習を混同しない。

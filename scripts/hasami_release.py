@@ -12,6 +12,7 @@ import tomllib
 from pathlib import Path
 
 UPSTREAM = "owayo/hasami"
+UPSTREAM_GIT = f"https://github.com/{UPSTREAM}"
 SNAPSHOT_FILE = "hasami-dictionaries.json"
 DICTIONARIES = {"ipadic", "ipadic-neologd", "ipadic-neologd-sudachi"}
 MAX_METADATA_BYTES = 1024 * 1024
@@ -180,7 +181,7 @@ def pin_dependency(snapshot: dict, manifest: Path) -> None:
             selector = "rev"
     if (
         not isinstance(dependency, dict)
-        or dependency.get("git") != f"https://github.com/{UPSTREAM}"
+        or dependency.get("git") != UPSTREAM_GIT
         or selector is None
         or {"branch", "path"}.intersection(dependency)
     ):
@@ -207,6 +208,77 @@ def pin_dependency(snapshot: dict, manifest: Path) -> None:
         raise ValueError("Failed to pin only the hasami tag")
     if updated != source:
         manifest.write_text(updated, encoding="utf-8", newline="\n")
+
+
+def locked_dependency(lockfile: Path) -> dict:
+    """Cargo.lock に記録された hasami のパッケージを取り出す。
+
+    Returns:
+        hasami のパッケージの記録。
+
+    Raises:
+        ValueError: hasami の記録がない、または複数ある場合。
+
+    """
+    lock = tomllib.loads(lockfile.read_text(encoding="utf-8"))
+    packages = [p for p in lock.get("package", []) if p.get("name") == "hasami"]
+    if len(packages) != 1:
+        raise ValueError("Expected exactly one hasami package in Cargo.lock")
+    return packages[0]
+
+
+def locks_release(package: dict, snapshot: dict) -> bool:
+    """ロックされた hasami が検証済みタグの公開版かを調べる。
+
+    Returns:
+        取得元のタグ・コミットとクレートの版が記録と一致する場合は True。
+
+    """
+    catalog = validate_snapshot(snapshot)
+    source = (
+        rf"git\+{re.escape(UPSTREAM_GIT)}"
+        rf"\?tag={re.escape(snapshot['tag'])}#[0-9a-f]{{40}}"
+    )
+    return (
+        package.get("version") == catalog["hasami_version"]
+        and isinstance(package.get("source"), str)
+        and re.fullmatch(source, package["source"]) is not None
+    )
+
+
+def pin_release_dependency(snapshot: dict, manifest: Path) -> None:
+    """Cargo.toml と Cargo.lock の hasami を検証済みタグへそろえる。
+
+    `cargo update --workspace` はワークスペース外のロックを保つので、
+    新しいタグが共有依存の最低版を上げると解決できない。そこで lock が
+    固定したタグを指していなければ `cargo update -p hasami` で hasami を
+    保守的に更新し、新しいタグの解決に必要な共有依存の更新だけを許す。
+    途中で失敗したら両ファイルを元の内容へ戻す。
+
+    Raises:
+        ValueError: 更新後の Cargo.lock が検証済みタグを指さない場合。
+
+    """
+    lockfile = manifest.with_name("Cargo.lock")
+    originals = {path: path.read_bytes() for path in (manifest, lockfile)}
+    current = locked_dependency(lockfile)
+    try:
+        pin_dependency(snapshot, manifest)
+        if locks_release(current, snapshot):
+            return
+        manifest_path = manifest.resolve()
+        # cargo の設定の探索を、呼び出し元の作業ディレクトリに左右させない。
+        subprocess.run(
+            ["cargo", "update", "--manifest-path", str(manifest_path), "-p", "hasami"],
+            cwd=manifest_path.parent,
+            check=True,
+        )
+        if not locks_release(locked_dependency(lockfile), snapshot):
+            raise ValueError("Cargo.lock does not pin the verified hasami release")
+    except BaseException:
+        for path, data in originals.items():
+            path.write_bytes(data)
+        raise
 
 
 def dictionary_identity(snapshot: dict) -> tuple:
@@ -363,7 +435,7 @@ def main():
             )
         elif args.command == "pin-dependency":
             record = json.loads(args.snapshot.read_text(encoding="utf-8"))
-            pin_dependency(record, args.manifest)
+            pin_release_dependency(record, args.manifest)
         else:
             record = json.loads(args.snapshot.read_text(encoding="utf-8"))
             path = download_dictionary(record, args.output_dir)
