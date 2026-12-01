@@ -117,6 +117,7 @@ jobs:
           HASAMI_TAG: ${{ inputs.hasami_tag }}
         run: python scripts/hasami_release.py snapshot --tag "$HASAMI_TAG" --output .github/hasami-dictionaries.json
 
+      # Cargo.lock も同じタグへそろえ、新しいタグが要求する共有依存だけを更新する。
       - name: Match the hasami dependency to the pinned HSD release
         if: ${{ !inputs.dry_run }}
         run: python scripts/hasami_release.py pin-dependency --snapshot .github/hasami-dictionaries.json --manifest Cargo.toml
