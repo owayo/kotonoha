@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "repository": "owayo/hasami",
-  "tag": "v26.12.102",
-  "catalog_sha256": "45522dbab9c32cc29c161edbc46cc8651de3a74d10721c33e37665dce3f5af61",
+  "tag": "v26.12.103",
+  "catalog_sha256": "36be79e7936394bb8c139dc5e346fd721675b8bf1ce851feffb85173929b860f",
   "catalog": {
-    "hasami_version": "26.12.102",
+    "hasami_version": "26.12.103",
     "format_version": 6,
     "recommended": "ipadic-neologd-sudachi",
     "dictionaries": [
@@ -12,12 +12,12 @@
         "name": "ipadic-neologd-sudachi",
         "summary": "IPAdic + NEologd + SudachiDict (recommended, largest vocabulary)",
         "file": "ipadic-neologd-sudachi.hsd",
-        "size": 210826018,
-        "sha256": "183af88e1856393114b4eb0089981ce67e66ea04c699284425b19a5d905ac2bf",
+        "size": 210827426,
+        "sha256": "a7d4603cedeb24e5e0b80fb0bbc25fc0569cdb3a247e59d799d0f0910db18cef",
         "compressed": {
           "file": "ipadic-neologd-sudachi.hsd.zst",
-          "size": 71585280,
-          "sha256": "41bfa5fc9070bfded27b7d1cbbd37f6d10da5a223b96f242550b77573dce0fd8"
+          "size": 71587906,
+          "sha256": "86dcce684e9d819d1ca44556e7886ad97f5ad61e5d910ffeff203f66e4e729bd"
         },
         "sources": "ipadic@61b90ba6e669,neologd@abc61e33d8be,sudachi-raw@20261015/content-symbol"
       },
@@ -25,12 +25,12 @@
         "name": "ipadic-neologd",
         "summary": "IPAdic + NEologd",
         "file": "ipadic-neologd.hsd",
-        "size": 196608226,
-        "sha256": "ff0d0c0398806e73bed40c29d6449197f3d830113055d29c3f97ca4783a7fac0",
+        "size": 196601378,
+        "sha256": "ced3b4594bda63e372d39251fa1c05f653aee551e2e7f0122057e5fbb3515864",
         "compressed": {
           "file": "ipadic-neologd.hsd.zst",
-          "size": 66636955,
-          "sha256": "424496b0d59c073261a5c44d4914eb270ab8ba1608268470ca71747e4cb6df4d"
+          "size": 66639504,
+          "sha256": "a685a49062543a4de6a27cb36631501f2ee6794eac893476da1d40db6eb753f5"
         },
         "sources": "ipadic@61b90ba6e669,neologd@abc61e33d8be"
       },
@@ -39,11 +39,11 @@
         "summary": "IPAdic",
         "file": "ipadic.hsd",
         "size": 15714338,
-        "sha256": "4c1febafe9cc3d8f678fd54dd03c60e9489625f3a3ea66450a832a18e94dc2e8",
+        "sha256": "de77f346775b67e1932b8fcf3fc5bd51baa92d017f0ad3889409187aecf4e3ad",
         "compressed": {
           "file": "ipadic.hsd.zst",
-          "size": 5807040,
-          "sha256": "a7521d440c4b7ce28d2a6ddad0fc8b3063fab18cf6db5a004a30cff2276446b0"
+          "size": 5807170,
+          "sha256": "53b9c1fe706ff30e66a354ff14bfbfbf2eabadb9a7a4c87f2126043eebb20ca6"
         },
         "sources": "ipadic@61b90ba6e669"
       }
