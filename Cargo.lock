@@ -636,8 +636,8 @@ dependencies = [
 
 [[package]]
 name = "hasami"
-version = "26.12.103"
-source = "git+https://github.com/owayo/hasami?rev=4504a5a3dcab783f2a834caf13e3d2bb593a08c7#4504a5a3dcab783f2a834caf13e3d2bb593a08c7"
+version = "26.12.104"
+source = "git+https://github.com/owayo/hasami?tag=v26.12.104#00b5e0f436d65bba33ac7444279ccc34083d3d26"
 dependencies = [
  "bytemuck",
  "csv",
@@ -896,7 +896,7 @@ dependencies = [
 
 [[package]]
 name = "kotonoha"
-version = "26.12.103"
+version = "26.12.104"
 dependencies = [
  "criterion",
  "csv",
@@ -918,7 +918,7 @@ dependencies = [
 
 [[package]]
 name = "kotonoha-cli"
-version = "26.12.103"
+version = "26.12.104"
 dependencies = [
  "clap",
  "hasami",
@@ -929,7 +929,7 @@ dependencies = [
 
 [[package]]
 name = "kotonoha-python"
-version = "26.12.103"
+version = "26.12.104"
 dependencies = [
  "hasami",
  "kotonoha",
