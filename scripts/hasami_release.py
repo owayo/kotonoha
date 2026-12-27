@@ -13,6 +13,7 @@ from pathlib import Path
 
 UPSTREAM = "owayo/hasami"
 UPSTREAM_GIT = f"https://github.com/{UPSTREAM}"
+RELEASE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 SNAPSHOT_FILE = "hasami-dictionaries.json"
 DICTIONARIES = {"ipadic", "ipadic-neologd", "ipadic-neologd-sudachi"}
 MAX_METADATA_BYTES = 1024 * 1024
@@ -95,7 +96,7 @@ def validate_snapshot(snapshot: dict) -> dict:
     if (
         snapshot["schema_version"] != 1
         or snapshot["repository"] != UPSTREAM
-        or not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag)
+        or not RELEASE_TAG.fullmatch(tag)
         or not re.fullmatch(r"[0-9a-f]{64}", snapshot["catalog_sha256"])
     ):
         raise ValueError("Invalid HSD release identity")
@@ -111,8 +112,9 @@ def validate_snapshot(snapshot: dict) -> dict:
     ):
         raise ValueError("Invalid HSD release catalog")
     for entry in entries:
+        name = entry["name"]
         if (
-            entry["file"] != entry["name"] + ".hsd"
+            entry["file"] not in (f"{name}-{tag[1:]}.hsd", f"{name}.hsd")
             or type(entry["size"]) is not int
             or not 0 < entry["size"] <= 2**32
             or not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
@@ -131,26 +133,36 @@ def published_snapshot(tag: str = "") -> dict:
         ValueError: タグが不正、未公開、目録と添付が不一致の場合。
 
     """
-    if tag and not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
+    if tag and not RELEASE_TAG.fullmatch(tag):
         raise ValueError("Invalid hasami tag")
     endpoint = f"repos/{UPSTREAM}/releases/" + (f"tags/{tag}" if tag else "latest")
     release = gh_json(endpoint)
     if release["draft"] or release["prerelease"]:
         raise ValueError("HSD updates require a published stable release")
+    release_tag = release["tag_name"]
+    if not RELEASE_TAG.fullmatch(release_tag) or (tag and tag != release_tag):
+        raise ValueError("Invalid or unexpected hasami release tag")
     assets = {asset["name"]: asset for asset in release["assets"]}
-    data = metadata_asset(UPSTREAM, assets["dictionaries.json"])
+    # 旧名は版付き目録がない場合に限って使い、検証失敗時には再試行しない。
+    catalog_asset = assets.get(f"dictionaries-{release_tag[1:]}.json")
+    if catalog_asset is None:
+        catalog_asset = assets.get("dictionaries.json")
+    if catalog_asset is None:
+        raise ValueError(f"Missing HSD catalog for {release_tag}")
+    data = metadata_asset(UPSTREAM, catalog_asset)
     snapshot = dict(
         schema_version=1,
         repository=UPSTREAM,
-        tag=release["tag_name"],
+        tag=release_tag,
         catalog_sha256=hashlib.sha256(data).hexdigest(),
         catalog=json.loads(data),
     )
     catalog = validate_snapshot(snapshot)
     for entry in catalog["dictionaries"]:
-        asset = assets[entry["file"]]
+        asset = assets.get(entry["file"])
         if (
-            asset["state"] != "uploaded"
+            asset is None
+            or asset["state"] != "uploaded"
             or asset["size"] != entry["size"]
             or (asset.get("digest") and asset["digest"] != "sha256:" + entry["sha256"])
         ):

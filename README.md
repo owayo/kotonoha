@@ -265,7 +265,8 @@ Rust から取得する場合は `download` feature を有効にし、
 テキスト解析には hasami の `.hsd` 辞書を `--dict`（Python は `dict_path`）へ指定します。
 モデル Release に添付・同梱された `hasami-dictionaries.json` に、検証した hasami のタグ、
 推奨辞書、各辞書のサイズ・SHA-256 を記録しています。
-そのタグの [hasami Release](https://github.com/owayo/hasami/releases) から対応する `.hsd` を取得してください。
+そのタグの [hasami Release](https://github.com/owayo/hasami/releases) から、目録の `file` と同じ名前の
+`.hsd` を取得してください。ファイル名に版が付いている場合は、版を含めたパスを `--dict` に指定します。
 HSD 本体は KNM アーカイブには含まれず、`model download` でも取得しません。
 
 Kotonoha v26.11.100 以降（hasami 26.11.101 以降）は HSD 形式 v6 だけを読みます。
@@ -518,6 +519,8 @@ CLI とモデルは並列に生成し、すべて成功してから Release を�
 hasami の [Release ワークフロー](https://github.com/owayo/hasami/blob/main/.github/workflows/release.yml)は、
 HSD の公開と添付の検証に成功した直後、そのタグを指定して Kotonoha の [Release](.github/workflows/release.yml) を起動します。
 毎時チェックは行いません。通知では `hasami_tag` と `check_hsd_changes=true` を指定します。
+たとえば `v26.12.106` なら `dictionaries-26.12.106.json` を読みます。版付きの目録がない過去の
+Release では `dictionaries.json` を使います。目録や辞書のファイル名に別の版が付いている場合は使いません。
 Kotonoha は Release の実行枠を取得してから、指定タグの3辞書のサイズ・SHA-256 を
 最後に公開できたモデルの `hasami-dictionaries.json` と比較します。
 
