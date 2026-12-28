@@ -196,6 +196,9 @@ Release の判定ジョブは手動実行時も成功で完了させ、HSD 比�
 通知の認証は専用 GitHub App（Kotonoha のみにインストール、Actions: read and write）。
 hasami の variable `KOTONOHA_APP_CLIENT_ID` と Secret `KOTONOHA_APP_PRIVATE_KEY` から短命の token を作る。
 比較対象は公開済み Kotonoha Release の `hasami-dictionaries.json`。ビルド前のコミットを処理済み判定に使わない。
+hasami の公開タグから先頭の `v` を除いた版で `dictionaries-<版>.json` を選び、無い場合だけ旧名の
+`dictionaries.json` を使う。目録の辞書名は `<name>-<版>.hsd` と旧名の `<name>.hsd` を認める。
+版やファイル名だけの変更では再公開せず、辞書の形式・推奨辞書・各辞書のサイズと SHA-256 を比較する。
 Release は HSD の公開タグ・サイズ・SHA-256 を固定し、実際の HSD と KNM の組み合わせを検証してから公開する。
 タグ作成前に `hasami_release.py pin-dependency` が Cargo.toml と Cargo.lock の hasami を検証済み HSD と同じ
 公開タグへそろえる。lock が古ければ `cargo update -p hasami` で hasami を保守的に更新し、新しいタグの解決に

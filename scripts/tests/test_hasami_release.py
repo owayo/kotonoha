@@ -47,6 +47,30 @@ def snapshot():
     }
 
 
+def upstream_release(record: dict, catalog_file: str) -> dict:
+    """目録と、その記載どおりの HSD を添付した公開版を作る。
+
+    Returns:
+        GitHub API の応答を模した Release の情報。
+
+    """
+    return {
+        "tag_name": record["tag"],
+        "draft": False,
+        "prerelease": False,
+        "assets": [{"name": catalog_file}]
+        + [
+            dict(
+                name=e["file"],
+                size=e["size"],
+                state="uploaded",
+                digest="sha256:" + e["sha256"],
+            )
+            for e in record["catalog"]["dictionaries"]
+        ],
+    }
+
+
 def workspace_manifest(tag: str = "v26.10.99") -> str:
     """タグで hasami を固定したワークスペースの Cargo.toml を作る。
 
@@ -579,6 +603,8 @@ class HasamiReleaseTests(unittest.TestCase):
             hsd.validate_snapshot(record)
         for field, value in [
             ("file", "../outside.hsd"),
+            ("file", "ipadic-26.10.101.hsd"),
+            ("file", "ipadic-neologd-26.10.100.hsd"),
             ("sha256", "wrong"),
             ("size", -1),
         ]:
@@ -625,25 +651,72 @@ class HasamiReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 hsd.metadata_asset("example/models", asset)
 
+    def test_versioned_assets_match_the_tag_and_compare_with_legacy_snapshots(self):
+        """新版の目録を優先し、旧版から名前だけが変わった辞書は再公開しない。"""
+        record = snapshot()
+        record["tag"] = "v26.12.106"
+        catalog = record["catalog"]
+        catalog["hasami_version"] = "26.12.106"
+        for entry in catalog["dictionaries"]:
+            entry["file"] = f"{entry['name']}-26.12.106.hsd"
+        release = upstream_release(record, "dictionaries-26.12.106.json")
+        data = json.dumps(catalog).encode()
+        with (
+            patch.object(hsd, "gh_json", return_value=release),
+            patch.object(hsd, "metadata_asset", return_value=data) as read,
+        ):
+            current = hsd.published_snapshot(record["tag"])
+            read.assert_called_once_with(hsd.UPSTREAM, release["assets"][0])
+            self.assertEqual(
+                current["catalog_sha256"], hashlib.sha256(data).hexdigest()
+            )
+            self.assertEqual(current["catalog"], catalog)
+            self.assertFalse(hsd.rebuild_required(current, snapshot()))
+            previous = snapshot()
+            previous["catalog"]["dictionaries"][0]["sha256"] = "b" * 64
+            self.assertTrue(hsd.rebuild_required(current, previous))
+
+            release["assets"].append({"name": "dictionaries.json"})
+            self.assertEqual(hsd.published_snapshot(), current)
+            read.assert_called_with(hsd.UPSTREAM, release["assets"][0])
+            release["assets"][1]["name"] = "ipadic-26.12.105.hsd"
+            with self.assertRaisesRegex(ValueError, "differs"):
+                hsd.published_snapshot()
+            release["assets"][1]["name"] = "ipadic-26.12.106.hsd"
+            release["assets"][1]["digest"] = "sha256:" + "b" * 64
+            with self.assertRaisesRegex(ValueError, "differs"):
+                hsd.published_snapshot()
+
+        with tempfile.TemporaryDirectory() as temporary:
+
+            def download(command, **_kwargs):
+                Path(command[-1]).write_bytes(b"abc")
+
+            with patch.object(hsd.subprocess, "run", side_effect=download) as fetch:
+                target = hsd.download_dictionary(current, Path(temporary))
+            self.assertEqual(target.name, "ipadic-neologd-sudachi-26.12.106.hsd")
+            command = fetch.call_args.args[0]
+            self.assertEqual(command[command.index("--pattern") + 1], target.name)
+
+    def test_wrong_release_tag_or_catalog_version_is_rejected_before_download(self):
+        """要求した版と異なる公開タグや、別の版の目録では取得を始めない。"""
+        release = upstream_release(snapshot(), "dictionaries-26.10.101.json")
+        with (
+            patch.object(hsd, "gh_json", return_value=release),
+            patch.object(hsd, "metadata_asset") as read,
+        ):
+            with self.assertRaisesRegex(ValueError, "catalog"):
+                hsd.published_snapshot("v26.10.100")
+            release["assets"][0]["name"] = "dictionaries.json"
+            with self.assertRaisesRegex(ValueError, "tag"):
+                hsd.published_snapshot("v26.10.101")
+            read.assert_not_called()
+
     def test_upstream_catalog_must_match_complete_stable_release_assets(self):
         """未公開・プレリリース・不一致の HSD を自動 Release の入力にしない。"""
         record = snapshot()
         data = json.dumps(record["catalog"]).encode()
-        release = {
-            "tag_name": record["tag"],
-            "draft": False,
-            "prerelease": False,
-            "assets": [{"name": "dictionaries.json"}]
-            + [
-                dict(
-                    name=e["file"],
-                    size=e["size"],
-                    state="uploaded",
-                    digest="sha256:" + e["sha256"],
-                )
-                for e in record["catalog"]["dictionaries"]
-            ],
-        }
+        release = upstream_release(record, "dictionaries.json")
         with (
             patch.object(hsd, "gh_json", return_value=release),
             patch.object(hsd, "metadata_asset", return_value=data),
