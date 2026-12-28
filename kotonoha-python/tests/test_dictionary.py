@@ -18,7 +18,6 @@ from unittest.mock import patch
 
 import kotonoha
 
-
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "kotonoha" / "tests" / "fixtures" / "quantities"
 NAME = "quantities"
@@ -88,16 +87,18 @@ class Mirror:
         self.thread.join()
 
 
-def write_catalog(root: Path, dictionary: Path, **overrides) -> None:
-    """`dictionary` だけを載せた目録 (dictionaries.json) を書く。"""
+def write_catalog(
+    root: Path, dictionary: Path, *, name: str = NAME, **overrides
+) -> None:
+    """指定した辞書だけを載せた目録 (dictionaries.json) を書く。"""
     data = dictionary.read_bytes()
     catalog = {
         "hasami_version": kotonoha.hasami_version(),
         "format_version": kotonoha.dictionary_format_version(),
-        "recommended": NAME,
+        "recommended": name,
         "dictionaries": [
             {
-                "name": NAME,
+                "name": name,
                 "file": dictionary.name,
                 "size": len(data),
                 "sha256": hashlib.sha256(data).hexdigest(),
@@ -199,6 +200,22 @@ class DictionaryApiTests(unittest.TestCase):
         self.assertEqual(path, self.target / self.source.name)
         self.assertEqual(path.read_bytes(), self.source.read_bytes())
         self.assertIsNone(kotonoha.validate_dictionary(path))
+
+    def test_versioned_release_keeps_the_local_dictionary_name(self):
+        """版付きの公開目録と辞書を取得しても、共有先のファイル名は変わらない。"""
+        version = kotonoha.hasami_version()
+        release = self.mirror_root / f"v{version}"
+        release.mkdir()
+        asset = release / f"ipadic-{version}.hsd"
+        asset.write_bytes(self.source.read_bytes())
+        write_catalog(release, asset, name="ipadic")
+        (release / "dictionaries.json").rename(release / f"dictionaries-{version}.json")
+
+        path = kotonoha.download_dictionary(
+            self.target, base_url=f"{self.mirror.url}/v{version}"
+        )
+        self.assertEqual(path, self.target / "ipadic.hsd")
+        self.assertEqual(path.read_bytes(), self.source.read_bytes())
 
     def test_download_keeps_a_matching_file(self):
         """正しいファイルがすでにあれば、取り直さずに同じパスを返す。"""
